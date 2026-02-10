@@ -534,77 +534,19 @@ const _: () = {
     impl std::str::FromStr for D1ConnectOptions {
         type Err = sqlx_core::Error;
 
+        #[cfg(target_arch = "wasm32")]
         fn from_str(_: &str) -> Result<Self, Self::Err> {
-            #[cfg(target_arch = "wasm32")]
-            {
-                Err(sqlx_core::Error::Configuration(From::from(
-                    URL_CONVERSION_UNSUPPORTED_MESSAGE,
-                )))
-            }
+            Err(sqlx_core::Error::Configuration(From::from(
+                URL_CONVERSION_UNSUPPORTED_MESSAGE,
+            )))
+        }
 
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                use std::{
-                    fs, io,
-                    path::{Path, PathBuf},
-                };
-
-                fn maybe_miniflare_d1_dir_of(dir: impl AsRef<Path>) -> PathBuf {
-                    dir.as_ref()
-                        .join(".wrangler")
-                        .join("state")
-                        .join("v3")
-                        .join("d1")
-                        .join("miniflare-D1DatabaseObject")
-                }
-
-                const PACKAGE_ROOT: &str = env!("CARGO_MANIFEST_DIR");
-
-                let (candidate_1, candidate_2) = (
-                    maybe_miniflare_d1_dir_of(PACKAGE_ROOT),
-                    maybe_miniflare_d1_dir_of("."),
-                );
-
-                let sqlite_path = (|| -> io::Result<PathBuf> {
-                    let miniflare_d1_dir =
-                        match (fs::exists(&candidate_1), fs::exists(&candidate_2)) {
-                            (Ok(true), _) => candidate_1,
-                            (_, Ok(true)) => candidate_2,
-                            (Err(e), _) | (_, Err(e)) => return Err(e),
-                            (Ok(false), Ok(false)) => {
-                                return Err(io::Error::new(
-                                    io::ErrorKind::NotFound,
-                                    "miniflare's D1 emulating directory not found",
-                                ));
-                            }
-                        };
-
-                    let [sqlite_path] = fs::read_dir(miniflare_d1_dir)?
-                        .filter_map(|r| {
-                            r.as_ref().ok().and_then(|e| {
-                                let path = e.path();
-                                path.extension()
-                                    .is_some_and(|ex| ex == "sqlite")
-                                    .then_some(path)
-                            })
-                        })
-                        .collect::<Vec<_>>()
-                        .try_into()
-                        .map_err(|_| {
-                            io::Error::other(
-                                "Currently, sqlx_d1 doesn't support multiple D1 bindings!",
-                            )
-                        })?;
-
-                    Ok(sqlite_path)
-                })()
-                .map_err(|_| sqlx_core::Error::WorkerCrashed)?;
-
-                Ok(Self {
-                    pragmas: TogglePragmas::new(),
-                    sqlite_path,
-                })
-            }
+        #[cfg(not(target_arch = "wasm32"))]
+        fn from_str(path: &str) -> Result<Self, Self::Err> {
+            Ok(Self {
+                pragmas: TogglePragmas::new(),
+                sqlite_path: path.into(),
+            })
         }
     }
 

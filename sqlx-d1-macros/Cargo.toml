@@ -2,15 +2,15 @@
 name          = "sqlx-d1-macros"
 documentation = "https://docs.rs/sqlx-d1-macros"
 description   = "proc macros for sqlx-d1 - SQLx for Cloudflare D1"
-version       = { workspace = true }
-edition       = { workspace = true }
-authors       = { workspace = true }
-homepage      = { workspace = true }
-repository    = { workspace = true }
-readme        = { workspace = true }
-keywords      = { workspace = true }
-categories    = { workspace = true }
-license       = { workspace = true }
+version    = "0.3.1"
+edition    = "2024"
+authors    = ["kanarus <kanarus786@gmail.com>"]
+homepage   = "https://crates.io/crates/sqlx-d1"
+repository = "https://github.com/ohkami-rs/sqlx-d1"
+readme     = "README.md"
+keywords   = ["cloudflare", "d1", "sqlx", "database", "db"]
+categories = ["database", "asynchronous", "wasm", "rust-patterns", "network-programming"]
+license    = "MIT"
 
 [package.metadata.docs.rs]
 features = ["derive", "query"]

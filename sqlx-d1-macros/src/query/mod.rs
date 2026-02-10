@@ -61,6 +61,10 @@ impl Location {
                 .join("miniflare-D1DatabaseObject")
         }
 
+        if let Ok(path) = std::env::var("DATABASE_FILE_PATH") {
+            return Ok(Some(path.into()));
+        }
+
         let miniflare_d1_dir = 'search: {
             for parent_candidate in [&*LOCATION.manifest_dir, &*LOCATION.workspace_root] {
                 let candidate = miniflare_d1_dir_path_in_parent(parent_candidate);
@@ -179,9 +183,11 @@ pub(super) fn expand_input(input: TokenStream) -> Result<TokenStream, syn::Error
 
             let mut conn = CONNECTION.get_or_init(|| {
                 futures_lite::future::block_on(async {
+
                     let conn = D1Connection::connect(&format!("sqlite://{}", sqlite_file_path.display()))
                         .await
                         .map_err(|e| syn::Error::new(Span::call_site(), e))?;
+
                     Ok(Mutex::new(conn))
                 })
             }).as_ref().map_err(Clone::clone)?.lock().map_err(|_| syn::Error::new(
